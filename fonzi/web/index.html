@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fonzi — BIST 100 Borsa Üstadı Terminali</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-2: #0d1424;
+      --card: #111a2e;
+      --card-2: #16213a;
+      --border: #1f2e4d;
+      --text: #e6edf7;
+      --muted: #8ea0bf;
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --red: #f43f5e;
+      --red-soft: rgba(244, 63, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --violet: #a78bfa;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #101c36 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.45;
+    }
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(7, 11, 20, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+    }
+    .topbar {
+      max-width: 1420px; margin: 0 auto;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--green), var(--cyan));
+      display: grid; place-items: center; font-weight: 900; color: #04101c; font-size: 18px;
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.35);
+    }
+    .brand h1 { font-size: 19px; letter-spacing: 0.3px; }
+    .brand span { font-size: 11px; color: var(--muted); display: block; }
+    .search-box { display: flex; gap: 8px; flex: 1; max-width: 440px; }
+    input, select {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 9px 12px; font-size: 13px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--cyan); }
+    .search-box input { flex: 1; text-transform: uppercase; }
+    button {
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      color: #03131f; font-weight: 700; border: none; border-radius: 10px;
+      padding: 9px 16px; cursor: pointer; font-size: 13px; transition: opacity .15s;
+    }
+    button:hover { opacity: 0.9; }
+    button.ghost {
+      background: var(--card); color: var(--text); border: 1px solid var(--border); font-weight: 600;
+    }
+    button.ghost.active { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-soft); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
+    }
+    .badge.green { background: var(--green-soft); color: var(--green); border: 1px solid rgba(16,185,129,.35); }
+    .badge.red { background: var(--red-soft); color: var(--red); border: 1px solid rgba(244,63,94,.35); }
+    .badge.amber { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(245,158,11,.35); }
+    .badge.cyan { background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(56,189,248,.35); }
+
+    .wrap { max-width: 1420px; margin: 0 auto; padding: 18px 20px 44px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .quick-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; align-items: center; }
+    .pill {
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--card); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+    }
+    .pill:hover, .pill.active { color: var(--text); border-color: var(--cyan); background: var(--cyan-soft); }
+
+    .grid { display: grid; gap: 16px; }
+    .g-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .g-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .g-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .g-main { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+    @media (max-width: 1080px) { .g-4, .g-3, .g-main { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 720px) { .g-4, .g-3, .g-2, .g-main { grid-template-columns: 1fr; } }
+
+    .card {
+      background: linear-gradient(180deg, rgba(22,33,58,.65) 0%, rgba(17,26,46,.95) 100%);
+      border: 1px solid var(--border); border-radius: var(--radius); padding: 16px;
+    }
+    .card h2 {
+      font-size: 14px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .kpi-val { font-size: 26px; font-weight: 800; margin-top: 2px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .score-ring {
+      width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center;
+      font-weight: 900; font-size: 20px; background: var(--bg-2); border: 4px solid var(--border);
+    }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .commentary {
+      background: linear-gradient(90deg, rgba(16,185,129,.1), rgba(56,189,248,.06));
+      border-left: 4px solid var(--green); border-radius: 10px; padding: 14px; font-size: 14px; color: #dbeafe;
+    }
+    .chart-box { width: 100%; background: var(--bg-2); border-radius: 12px; border: 1px solid var(--border); padding: 8px; }
+    canvas { width: 100%; display: block; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid rgba(31,46,77,.65); text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+    td.num, th.num { text-align: right; }
+    tr:hover td { background: rgba(56,189,248,.04); }
+    .clickable { cursor: pointer; color: var(--cyan); font-weight: 700; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .neu { color: var(--amber); }
+    .list { list-style: none; display: grid; gap: 7px; font-size: 13px; }
+    .list li { padding: 8px 10px; background: var(--bg-2); border-radius: 8px; border: 1px solid rgba(31,46,77,.6); }
+    .bar { height: 7px; border-radius: 999px; background: var(--bg-2); overflow: hidden; margin-top: 8px; }
+    .bar > div { height: 100%; border-radius: 999px; transition: width .35s ease; }
+    .hidden { display: none !important; }
+    .loading { text-align: center; padding: 48px; color: var(--muted); font-size: 14px; }
+    .footer-note { margin-top: 24px; font-size: 11.5px; color: var(--muted); text-align: center; padding: 14px; border-top: 1px solid var(--border); }
+    .toggle-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .chip { font-size: 11px; padding: 4px 9px; border-radius: 6px; background: var(--card); border: 1px solid var(--border); color: var(--muted); cursor: pointer; }
+    .chip.on { color: var(--cyan); border-color: var(--cyan); background: var(--cyan-soft); }
+    .kv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .kv { background: var(--bg-2); border-radius: 8px; padding: 9px 11px; display: flex; justify-content: space-between; font-size: 12.5px; }
+    .kv span { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">F</div>
+        <div>
+          <h1>FONZİ</h1>
+          <span>BIST 100 Borsa Üstadı Terminali</span>
+        </div>
+      </div>
+      <form class="search-box" onsubmit="event.preventDefault(); loadAnalyze(document.getElementById('symInput').value)">
+        <input id="symInput" value="THYAO" placeholder="Hisse kodu (THYAO, GARAN, ASELS...)" />
+        <select id="periodSelect" onchange="loadAnalyze(currentSymbol)">
+          <option value="6mo">6 Ay</option>
+          <option value="1y" selected>1 Yıl</option>
+          <option value="2y">2 Yıl</option>
+        </select>
+        <button type="submit">Analiz Et</button>
+      </form>
+      <div id="sourceBadge" class="badge cyan">Hazır</div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="tabs">
+      <button class="ghost active" data-tab="analyze" onclick="switchTab('analyze')">Üstad Analizi</button>
+      <button class="ghost" data-tab="screener" onclick="switchTab('screener')">Tarayıcı &amp; Scanner</button>
+      <button class="ghost" data-tab="backtest" onclick="switchTab('backtest')">Backtest</button>
+      <button class="ghost" data-tab="funds" onclick="switchTab('funds')">TEFAS Fonlar</button>
+      <button class="ghost" data-tab="macro" onclick="switchTab('macro')">Makro &amp; Piyasalar</button>
+      <button class="ghost" data-tab="portfolio" onclick="switchTab('portfolio')">Portföy</button>
+    </div>
+
+    <div class="quick-pills" id="quickPills">
+      <span style="font-size:11px;color:var(--muted);margin-right:4px;">Hızlı:</span>
+    </div>
+
+    <!-- TAB: ANALYZE -->
+    <section id="tab-analyze">
+      <div id="analyzeContent" class="loading">Hisse analizi yükleniyor...</div>
+    </section>
+
+    <!-- TAB: SCREENER -->
+    <section id="tab-screener" class="hidden">
+      <div class="card" style="margin-bottom:16px;">
+        <h2>Hisse Tarama &amp; Teknik Scanner</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+          <select id="screenPreset">
+            <option value="ustad_pick">Üstadın Seçimi (Skor ≥ 65)</option>
+            <option value="value">Değer Yatırımı (F/K ≤ 10, ROE ≥ 14)</option>
+            <option value="dividend">Temettü Şampiyonları (≥ %3)</option>
+            <option value="momentum">Teknik Momentum Liderleri</option>
+            <option value="oversold">Aşırı Satım Tepki (RSI ≤ 38)</option>
+            <option value="buffett">Buffett Kalite Filtresi</option>
+          </select>
+          <select id="screenIndex">
+            <option value="XU030">BIST 30</option>
+            <option value="XU100">BIST 100 (Çekirdek)</option>
+          </select>
+          <button onclick="runScreen()">Şablonla Tara</button>
+          <input id="scanCond" style="flex:1;min-width:220px;" placeholder="Özel koşul: rsi < 45 and pe < 12" />
+          <button class="ghost" onclick="runScan()">Koşulla Tara</button>
+        </div>
+      </div>
+      <div class="card" id="screenResults"><div class="loading">Tarama çalıştırmak için yukarıdan seçim yapın.</div></div>
+    </section>
+
+    <!-- TAB: BACKTEST -->
+    <section id="tab-backtest" class="hidden">
+      <div class="card" style="margin-bottom:16px;">
+        <h2>Strateji Backtest Simülatörü</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+          <input id="btSym" value="THYAO" style="width:120px;text-transform:uppercase;" />
+          <select id="btStrat">
+            <option value="supertrend_follow">SuperTrend Takip</option>
+            <option value="rsi_mean_reversion">RSI Ortalamaya Dönüş</option>
+            <option value="macd_cross">MACD Sinyal Kesişimi</option>
+            <option value="golden_cross">Altın/Ölüm Kesişim (SMA20/50)</option>
+            <option value="tilson_t3_trend">Tilson T3 Trend Takip</option>
+          </select>
+          <select id="btPeriod">
+            <option value="6mo">6 Ay</option>
+            <option value="1y" selected>1 Yıl</option>
+            <option value="2y">2 Yıl</option>
+          </select>
+          <input id="btCap" type="number" value="100000" style="width:130px;" />
+          <button onclick="runBacktest()">Backtest Çalıştır</button>
+        </div>
+      </div>
+      <div id="btResults"><div class="loading">Strateji seçip çalıştırın.</div></div>
+    </section>
+
+    <!-- TAB: FUNDS -->
+    <section id="tab-funds" class="hidden">
+      <div class="card" style="margin-bottom:16px;">
+        <h2>TEFAS Yatırım Fonu Analizi</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <input id="fundInput" value="AAK" style="width:120px;text-transform:uppercase;" />
+          <button onclick="loadFund(document.getElementById('fundInput').value)">Fonu İncele</button>
+          <span class="pill" onclick="loadFund('AAK')">AAK</span>
+          <span class="pill" onclick="loadFund('MAC')">MAC</span>
+          <span class="pill" onclick="loadFund('NNF')">NNF</span>
+          <span class="pill" onclick="loadFund('TI2')">TI2</span>
+          <span class="pill" onclick="loadFund('YAS')">YAS</span>
+          <span class="pill" onclick="loadFund('AFT')">AFT</span>
+        </div>
+      </div>
+      <div id="fundResults"><div class="loading">Fon kodu seçin.</div></div>
+    </section>
+
+    <!-- TAB: MACRO -->
+    <section id="tab-macro" class="hidden">
+      <div id="macroResults"><div class="loading">Makro veriler yükleniyor...</div></div>
+    </section>
+
+    <!-- TAB: PORTFOLIO -->
+    <section id="tab-portfolio" class="hidden">
+      <div class="card" style="margin-bottom:16px;">
+        <h2>Portföye Pozisyon Ekle</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+          <input id="pfSym" placeholder="THYAO" style="width:110px;text-transform:uppercase;" />
+          <input id="pfShares" type="number" step="0.01" placeholder="Adet" style="width:110px;" />
+          <input id="pfCost" type="number" step="0.01" placeholder="Maliyet (TL)" style="width:130px;" />
+          <input id="pfNotes" placeholder="Not (opsiyonel)" style="flex:1;min-width:160px;" />
+          <button onclick="addPosition()">Ekle / Güncelle</button>
+        </div>
+      </div>
+      <div id="portfolioResults"><div class="loading">Portföy yükleniyor...</div></div>
+    </section>
+
+    <div class="footer-note">
+      YASAL UYARI: Fonzi tarafından üretilen tüm skorlar, teknik göstergeler, değerleme modelleri ve yorumlar yalnızca eğitim ve bilgilendirme amaçlıdır; SPK kapsamında yatırım danışmanlığı veya yatırım tavsiyesi değildir.
+    </div>
+  </main>
+
+  <script>
+    const QUICK = ["THYAO", "GARAN", "AKBNK", "ASELS", "BIMAS", "TUPRS", "KCHOL", "FROTO", "PGSUS", "TCELL", "EREGL", "MGROS"];
+    let currentSymbol = "THYAO";
+    let lastReport = null;
+    const overlays = { sma20: true, sma50: true, bb: false, st: true };
+
+    const fmt = (v, d = 2, suf = "") => (v === null || v === undefined || Number.isNaN(Number(v))) ? "-" : Number(v).toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d }) + suf;
+    const scoreCls = (s) => s >= 70 ? "pos" : s >= 45 ? "neu" : "neg";
+    const scoreHex = (s) => s >= 70 ? "#10b981" : s >= 45 ? "#f59e0b" : "#f43f5e";
+
+    function initPills() {
+      const box = document.getElementById("quickPills");
+      QUICK.forEach(s => {
+        const el = document.createElement("span");
+        el.className = "pill" + (s === currentSymbol ? " active" : "");
+        el.textContent = s;
+        el.onclick = () => { switchTab("analyze"); loadAnalyze(s); };
+        box.appendChild(el);
+      });
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll("section[id^='tab-']").forEach(sec => sec.classList.add("hidden"));
+      document.getElementById("tab-" + name).classList.remove("hidden");
+      document.querySelectorAll(".tabs button").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === name));
+      if (name === "screener" && document.getElementById("screenResults").textContent.includes("yukarıdan")) runScreen();
+      if (name === "macro") loadMacro();
+      if (name === "portfolio") loadPortfolio();
+      if (name === "funds" && document.getElementById("fundResults").textContent.includes("seçin")) loadFund("AAK");
+    }
+
+    async function api(url, opts) {
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "API hatası");
+      return data;
+    }
+
+    function updateSourceBadge(isDemo, source) {
+      const b = document.getElementById("sourceBadge");
+      if (isDemo) {
+        b.className = "badge amber";
+        b.textContent = "DEMO / ÇEVRİMDIŞI VERİ";
+      } else {
+        b.className = "badge green";
+        b.textContent = "CANLI • " + (source || "borsapy").toUpperCase();
+      }
+    }
+
+    async function loadAnalyze(symbol) {
+      const sym = (symbol || "THYAO").trim().toUpperCase();
+      if (!sym) return;
+      currentSymbol = sym;
+      document.getElementById("symInput").value = sym;
+      document.getElementById("btSym").value = sym;
+      document.querySelectorAll(".pill").forEach(p => p.classList.toggle("active", p.textContent === sym));
+      const period = document.getElementById("periodSelect").value;
+      const el = document.getElementById("analyzeContent");
+      el.innerHTML = `<div class="loading">${sym} analiz ediliyor...</div>`;
+      try {
+        const rep = await api(`/api/analyze/${encodeURIComponent(sym)}?period=${encodeURIComponent(period)}`);
+        lastReport = rep;
+        updateSourceBadge(rep.is_demo, rep.source);
+        renderAnalyze(rep);
+      } catch (e) {
+        el.innerHTML = `<div class="card neg">Hata: ${e.message}</div>`;
+      }
+    }
+
+    function renderAnalyze(rep) {
+      const s = rep.snapshot, t = rep.technical, f = rep.fundamental, tp = t.trade_plan, an = rep.analyst_summary || {};
+      const chg = s.change_pct;
+      const chgHtml = chg === null ? "-" : `<span class="${chg >= 0 ? 'pos' : 'neg'}">${chg >= 0 ? '+' : ''}${fmt(chg)}%</span>`;
+      const verdictCls = rep.composite_score >= 62 ? "green" : rep.composite_score >= 46 ? "amber" : "red";
+
+      const votesHtml = t.votes.map(v => {
+        const c = v.signal.includes("AL") ? "green" : v.signal.includes("SAT") ? "red" : "amber";
+        return `<tr><td><b>${v.name}</b></td><td class="num">${v.value ?? '-'}</td><td><span class="badge ${c}">${v.signal}</span></td><td style="color:var(--muted)">${v.comment}</td></tr>`;
+      }).join("");
+
+      const ratioHtml = Object.entries(f.ratios).map(([k, v]) => `<div class="kv"><span>${k}</span><b>${v === null ? '-' : fmt(v)}</b></div>`).join("");
+
+      const valHtml = (f.valuations || []).map(m => {
+        const cls = (m.upside_pct || 0) >= 0 ? "pos" : "neg";
+        return `<tr><td><b>${m.model}</b><div style="font-size:11px;color:var(--muted)">${m.note}</div></td><td class="num">${fmt(m.fair_value)} TL</td><td class="num ${cls}">${m.upside_pct !== null ? (m.upside_pct >= 0 ? '+' : '') + fmt(m.upside_pct, 1, '%') : '-'}</td></tr>`;
+      }).join("") || `<tr><td colspan="3" style="color:var(--muted)">Yeterli değerleme verisi yok.</td></tr>`;
+
+      const bullHtml = (rep.bull_case || []).map(x => `<li><span class="pos">▲</span> ${x}</li>`).join("");
+      const bearHtml = (rep.bear_case || []).map(x => `<li><span class="neg">▼</span> ${x}</li>`).join("");
+      const newsHtml = (rep.recent_news || []).map(n => `<li><div style="font-weight:600">${n.title}</div><div style="font-size:11px;color:var(--muted)">${n.source || 'KAP'} • ${n.date || ''}</div></li>`).join("");
+
+      const planHtml = tp ? `
+        <div class="kv-grid">
+          <div class="kv"><span>Giriş Bölgesi</span><b style="color:var(--cyan)">${fmt(tp.entry_low)} - ${fmt(tp.entry_high)} TL</b></div>
+          <div class="kv"><span>Stop-Loss</span><b class="neg">${fmt(tp.stop_loss)} TL (-%${fmt(tp.risk_pct,1)})</b></div>
+          <div class="kv"><span>Hedef 1 (R:R ${tp.risk_reward_t1})</span><b class="pos">${fmt(tp.target_1)} TL</b></div>
+          <div class="kv"><span>Hedef 2 (R:R ${tp.risk_reward_t2})</span><b class="pos">${fmt(tp.target_2)} TL</b></div>
+          <div class="kv"><span>Hedef 3</span><b class="pos">${fmt(tp.target_3)} TL</b></div>
+          <div class="kv"><span>Yarım-Kelly Pay</span><b>%${fmt(rep.kelly_fraction_pct || 0, 1)}</b></div>
+        </div>
+      ` : `<div style="color:var(--muted)">İşlem planı için yeterli ATR verisi yok.</div>`;
+
+      const fibHtml = Object.entries(t.fibonacci_retracements || {}).map(([k, v]) => `<div class="kv"><span>${k}</span><b>${fmt(v)} TL</b></div>`).join("");
+
+      document.getElementById("analyzeContent").innerHTML = `
+        <div class="grid g-4" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="flex-between">
+              <div>
+                <div style="font-size:12px;color:var(--muted)">${s.sector}</div>
+                <div style="font-size:20px;font-weight:800">${s.symbol}</div>
+                <div style="font-size:12px;color:var(--muted)">${s.name}</div>
+              </div>
+              <div style="text-align:right">
+                <div class="kpi-val">${fmt(s.price)} <span style="font-size:13px;color:var(--muted)">TL</span></div>
+                <div class="kpi-sub">${chgHtml}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card flex-between">
+            <div>
+              <div style="font-size:11px;color:var(--muted);text-transform:uppercase">Fonzi Üstad Skoru</div>
+              <div style="margin:6px 0"><span class="badge ${verdictCls}">${rep.verdict}</span></div>
+              <div class="kpi-sub">${rep.horizon}</div>
+            </div>
+            <div class="score-ring" style="border-color:${scoreHex(rep.composite_score)};color:${scoreHex(rep.composite_score)}">${Math.round(rep.composite_score)}</div>
+          </div>
+
+          <div class="card">
+            <div class="flex-between">
+              <div>
+                <div style="font-size:11px;color:var(--muted);text-transform:uppercase">Teknik Skor</div>
+                <div class="kpi-val ${scoreCls(t.score)}">${fmt(t.score,1)}</div>
+                <div class="kpi-sub">${t.buy_votes} AL • ${t.neutral_votes} NÖTR • ${t.sell_votes} SAT</div>
+              </div>
+              <span class="badge cyan">${t.signal}</span>
+            </div>
+            <div class="bar"><div style="width:${t.score}%;background:${scoreHex(t.score)}"></div></div>
+          </div>
+
+          <div class="card">
+            <div class="flex-between">
+              <div>
+                <div style="font-size:11px;color:var(--muted);text-transform:uppercase">Temel Skor</div>
+                <div class="kpi-val ${scoreCls(f.score)}">${fmt(f.score,1)}</div>
+                <div class="kpi-sub">${f.valuation_status}</div>
+              </div>
+              <span class="badge green">Not ${f.quality_grade}</span>
+            </div>
+            <div class="bar"><div style="width:${f.score}%;background:${scoreHex(f.score)}"></div></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <h2>Üstadın Masadan Notu <span class="badge cyan">${rep.confidence}</span></h2>
+          <div class="commentary">${rep.ustad_commentary}</div>
+        </div>
+
+        <div class="grid g-main" style="margin-bottom:16px;">
+          <div class="card">
+            <h2>
+              Fiyat &amp; İndikatör Grafiği (${rep.symbol})
+              <div class="toggle-row" style="margin:0;">
+                <span class="chip ${overlays.sma20 ? 'on' : ''}" onclick="toggleOv('sma20')">SMA20</span>
+                <span class="chip ${overlays.sma50 ? 'on' : ''}" onclick="toggleOv('sma50')">SMA50</span>
+                <span class="chip ${overlays.st ? 'on' : ''}" onclick="toggleOv('st')">SuperTrend</span>
+                <span class="chip ${overlays.bb ? 'on' : ''}" onclick="toggleOv('bb')">Bollinger</span>
+                <a class="chip" style="text-decoration:none;color:var(--green);border-color:var(--green);"
+                   href="/api/chart/${encodeURIComponent(rep.symbol)}?period=${encodeURIComponent(document.getElementById('periodSelect').value)}"
+                   target="_blank" rel="noopener" title="Yüksek çözünürlüklü PNG grafiği aç">PNG Grafiği ↗</a>
+              </div>
+            </h2>
+            <div class="chart-box">
+              <canvas id="priceCanvas" height="290"></canvas>
+              <canvas id="rsiCanvas" height="90" style="margin-top:6px;"></canvas>
+              <canvas id="macdCanvas" height="90" style="margin-top:6px;"></canvas>
+            </div>
+          </div>
+
+          <div class="grid" style="gap:16px;align-content:start;">
+            <div class="card">
+              <h2>Oyun Planı &amp; Risk Yönetimi</h2>
+              ${planHtml}
+              <div style="margin-top:12px;font-size:12px;color:var(--muted);">
+                Destekler: <b class="pos">${(t.support_levels || []).join(" / ") || "-"}</b><br/>
+                Dirençler: <b class="neg">${(t.resistance_levels || []).join(" / ") || "-"}</b>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>Kalite Skorları &amp; Analist</h2>
+              <div class="kv-grid">
+                <div class="kv"><span>Piotroski F</span><b>${f.piotroski_score !== null ? f.piotroski_score + ' / 9' : '-'}</b></div>
+                <div class="kv"><span>Buffett Kalite</span><b>${f.buffett_score !== null ? fmt(f.buffett_score,0) + ' / 100' : '-'}</b></div>
+                <div class="kv"><span>Altman Z</span><b>${f.altman_z_score !== null ? fmt(f.altman_z_score,2) : '-'}</b></div>
+                <div class="kv"><span>Analist Hedef</span><b>${an.target_mean_price ? fmt(an.target_mean_price) + ' TL' : '-'}</b></div>
+                <div class="kv"><span>Analist Pot.</span><b class="${(an.upside_pct||0)>=0?'pos':'neg'}">${an.upside_pct !== null && an.upside_pct !== undefined ? fmt(an.upside_pct,1,'%') : '-'}</b></div>
+                <div class="kv"><span>İçsel Değer</span><b>${f.consensus_fair_value ? fmt(f.consensus_fair_value) + ' TL' : '-'}</b></div>
+              </div>
+              <div style="margin-top:10px;font-size:12px;color:var(--muted);">Altman Bölgesi: <b style="color:var(--text)">${f.altman_zone}</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid g-2" style="margin-bottom:16px;">
+          <div class="card"><h2>Boğa Senaryosu (Güçlü Yönler)</h2><ul class="list">${bullHtml}</ul></div>
+          <div class="card"><h2>Ayı Senaryosu (Riskler)</h2><ul class="list">${bearHtml}</ul></div>
+        </div>
+
+        <div class="grid g-2" style="margin-bottom:16px;">
+          <div class="card">
+            <h2>Teknik Gösterge Oylaması</h2>
+            <div style="overflow-x:auto"><table><thead><tr><th>Gösterge</th><th class="num">Değer</th><th>Sinyal</th><th>Yorum</th></tr></thead><tbody>${votesHtml}</tbody></table></div>
+          </div>
+          <div class="card">
+            <h2>Temel Rasyolar</h2>
+            <div class="kv-grid">${ratioHtml}</div>
+          </div>
+        </div>
+
+        <div class="grid g-3">
+          <div class="card">
+            <h2>Değerleme Modelleri</h2>
+            <table><thead><tr><th>Model</th><th class="num">Adil</th><th class="num">Pot.</th></tr></thead><tbody>${valHtml}</tbody></table>
+          </div>
+          <div class="card">
+            <h2>Fibonacci Geri Çekilme</h2>
+            <div class="kv-grid" style="grid-template-columns:1fr">${fibHtml}</div>
+          </div>
+          <div class="card">
+            <h2>Son Haberler &amp; KAP</h2>
+            <ul class="list">${newsHtml}</ul>
+          </div>
+        </div>
+      `;
+
+      drawAllCharts(t.series);
+    }
+
+    function toggleOv(key) {
+      overlays[key] = !overlays[key];
+      if (lastReport) renderAnalyze(lastReport);
+    }
+
+    function setupCanvas(id, h) {
+      const c = document.getElementById(id);
+      if (!c) return null;
+      const dpr = window.devicePixelRatio || 1;
+      const w = c.parentElement.clientWidth - 16;
+      c.width = w * dpr; c.height = h * dpr;
+      c.style.width = w + "px"; c.style.height = h + "px";
+      const ctx = c.getContext("2d");
+      ctx.scale(dpr, dpr);
+      return { ctx, w, h };
+    }
+
+    function drawLine(ctx, arr, color, xFn, yFn, width = 1.4, dash = []) {
+      ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash);
+      ctx.beginPath(); let started = false;
+      arr.forEach((v, i) => {
+        if (v === null || v === undefined) { started = false; return; }
+        const x = xFn(i), y = yFn(v);
+        if (!started) { ctx.moveTo(x, y); started = true; } else { ctx.lineTo(x, y); }
+      });
+      ctx.stroke(); ctx.restore();
+    }
+
+    function drawAllCharts(ser) {
+      if (!ser || !ser.close || !ser.close.length) return;
+      const n = ser.close.length;
+      const padL = 10, padR = 56, padT = 14, padB = 20;
+
+      // Price + Candlesticks
+      const pc = setupCanvas("priceCanvas", 290);
+      if (pc) {
+        const { ctx, w, h } = pc;
+        const vals = [...ser.high, ...ser.low];
+        if (overlays.bb) vals.push(...ser.bb_upper.filter(Boolean), ...ser.bb_lower.filter(Boolean));
+        const minV = Math.min(...vals.filter(Boolean)) * 0.99;
+        const maxV = Math.max(...vals.filter(Boolean)) * 1.01;
+        const xFn = i => padL + (i / Math.max(1, n - 1)) * (w - padL - padR);
+        const yFn = v => padT + ((maxV - v) / Math.max(0.001, maxV - minV)) * (h - padT - padB);
+
+        // Grid
+        ctx.strokeStyle = "rgba(31,46,77,.6)"; ctx.fillStyle = "#8ea0bf"; ctx.font = "11px sans-serif";
+        for (let g = 0; g <= 4; g++) {
+          const val = minV + (maxV - minV) * (g / 4);
+          const y = yFn(val);
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+          ctx.fillText(val.toFixed(1), w - padR + 6, y + 4);
+        }
+
+        // Candles
+        const bw = Math.max(2, (w - padL - padR) / n * 0.62);
+        for (let i = 0; i < n; i++) {
+          const o = ser.open[i], hi = ser.high[i], lo = ser.low[i], cl = ser.close[i];
+          const x = xFn(i);
+          const up = cl >= o;
+          ctx.strokeStyle = up ? "#10b981" : "#f43f5e";
+          ctx.fillStyle = up ? "#10b981" : "#f43f5e";
+          ctx.beginPath(); ctx.moveTo(x, yFn(hi)); ctx.lineTo(x, yFn(lo)); ctx.stroke();
+          const top = yFn(Math.max(o, cl)), bot = yFn(Math.min(o, cl));
+          ctx.fillRect(x - bw / 2, top, bw, Math.max(1.5, bot - top));
+        }
+
+        if (overlays.sma20) drawLine(ctx, ser.sma20, "#38bdf8", xFn, yFn, 1.5);
+        if (overlays.sma50) drawLine(ctx, ser.sma50, "#f59e0b", xFn, yFn, 1.5);
+        if (overlays.st) drawLine(ctx, ser.supertrend, "#a78bfa", xFn, yFn, 1.4, [4, 3]);
+        if (overlays.bb) {
+          drawLine(ctx, ser.bb_upper, "rgba(148,163,184,.6)", xFn, yFn, 1.1, [3, 3]);
+          drawLine(ctx, ser.bb_lower, "rgba(148,163,184,.6)", xFn, yFn, 1.1, [3, 3]);
+        }
+
+        ctx.fillStyle = "#8ea0bf";
+        ctx.fillText(ser.dates[0], padL, h - 4);
+        ctx.fillText(ser.dates[n - 1], w - padR - 68, h - 4);
+      }
+
+      // RSI
+      const rc = setupCanvas("rsiCanvas", 90);
+      if (rc) {
+        const { ctx, w, h } = rc;
+        const xFn = i => padL + (i / Math.max(1, n - 1)) * (w - padL - padR);
+        const yFn = v => 10 + ((100 - v) / 100) * (h - 20);
+        ctx.strokeStyle = "rgba(244,63,94,.45)"; ctx.setLineDash([4,4]);
+        ctx.beginPath(); ctx.moveTo(padL, yFn(70)); ctx.lineTo(w - padR, yFn(70)); ctx.stroke();
+        ctx.strokeStyle = "rgba(16,185,129,.45)";
+        ctx.beginPath(); ctx.moveTo(padL, yFn(30)); ctx.lineTo(w - padR, yFn(30)); ctx.stroke();
+        ctx.setLineDash([]);
+        drawLine(ctx, ser.rsi, "#38bdf8", xFn, yFn, 1.6);
+        ctx.fillStyle = "#8ea0bf"; ctx.font = "11px sans-serif";
+        ctx.fillText("RSI(14)", padL + 4, 14);
+        ctx.fillText("70", w - padR + 6, yFn(70) + 4);
+        ctx.fillText("30", w - padR + 6, yFn(30) + 4);
+      }
+
+      // MACD
+      const mc = setupCanvas("macdCanvas", 90);
+      if (mc) {
+        const { ctx, w, h } = mc;
+        const vals = [...ser.macd, ...ser.macd_signal, ...ser.macd_hist].filter(v => v !== null && v !== undefined);
+        if (vals.length) {
+          const absM = Math.max(0.01, ...vals.map(Math.abs));
+          const xFn = i => padL + (i / Math.max(1, n - 1)) * (w - padL - padR);
+          const yFn = v => 12 + ((absM - v) / (2 * absM)) * (h - 24);
+          const y0 = yFn(0);
+          ctx.strokeStyle = "rgba(148,163,184,.35)";
+          ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(w - padR, y0); ctx.stroke();
+          const bw = Math.max(1.5, (w - padL - padR) / n * 0.55);
+          ser.macd_hist.forEach((v, i) => {
+            if (v === null || v === undefined) return;
+            ctx.fillStyle = v >= 0 ? "rgba(16,185,129,.55)" : "rgba(244,63,94,.55)";
+            const y = yFn(v);
+            ctx.fillRect(xFn(i) - bw / 2, Math.min(y, y0), bw, Math.abs(y - y0));
+          });
+          drawLine(ctx, ser.macd, "#38bdf8", xFn, yFn, 1.3);
+          drawLine(ctx, ser.macd_signal, "#f59e0b", xFn, yFn, 1.3);
+          ctx.fillStyle = "#8ea0bf"; ctx.font = "11px sans-serif";
+          ctx.fillText("MACD", padL + 4, 14);
+        }
+      }
+    }
+
+    function renderScreenTable(rows, title) {
+      const box = document.getElementById("screenResults");
+      if (!rows.length) { box.innerHTML = `<div style="color:var(--muted)">Kriterlere uyan hisse bulunamadı.</div>`; return; }
+      const trs = rows.map(r => `
+        <tr>
+          <td class="clickable" onclick="switchTab('analyze');loadAnalyze('${r.symbol}')">${r.symbol}</td>
+          <td>${r.sector}</td>
+          <td class="num">${fmt(r.price)}</td>
+          <td class="num ${scoreCls(r.composite_score)}"><b>${fmt(r.composite_score,1)}</b></td>
+          <td class="num">${fmt(r.tech_score,1)}</td>
+          <td class="num">${fmt(r.fund_score,1)}</td>
+          <td class="num">${fmt(r.pe,1)}</td>
+          <td class="num">${fmt(r.roe,1,'%')}</td>
+          <td class="num">${fmt(r.rsi,1)}</td>
+          <td>${r.verdict}</td>
+        </tr>`).join("");
+      box.innerHTML = `<h2>${title} (${rows.length} hisse)</h2><div style="overflow-x:auto"><table><thead><tr><th>Sembol</th><th>Sektör</th><th class="num">Fiyat</th><th class="num">Üstad</th><th class="num">Teknik</th><th class="num">Temel</th><th class="num">F/K</th><th class="num">ROE</th><th class="num">RSI</th><th>Karar</th></tr></thead><tbody>${trs}</tbody></table></div>`;
+    }
+
+    async function runScreen() {
+      const p = document.getElementById("screenPreset").value;
+      const idx = document.getElementById("screenIndex").value;
+      document.getElementById("screenResults").innerHTML = `<div class="loading">Taranıyor...</div>`;
+      try {
+        const data = await api(`/api/screen?preset=${p}&index=${idx}&limit=18`);
+        renderScreenTable(data.results, `Şablon: ${p} (${idx})`);
+      } catch (e) { document.getElementById("screenResults").innerHTML = `<div class="neg">${e.message}</div>`; }
+    }
+
+    async function runScan() {
+      const cond = document.getElementById("scanCond").value;
+      const idx = document.getElementById("screenIndex").value;
+      document.getElementById("screenResults").innerHTML = `<div class="loading">Özel koşul taranıyor...</div>`;
+      try {
+        const data = await api(`/api/scan?condition=${encodeURIComponent(cond)}&index=${idx}&limit=18`);
+        renderScreenTable(data.results, `Koşul: ${cond}`);
+      } catch (e) { document.getElementById("screenResults").innerHTML = `<div class="neg">${e.message}</div>`; }
+    }
+
+    async function runBacktest() {
+      const sym = document.getElementById("btSym").value.trim().toUpperCase();
+      const strat = document.getElementById("btStrat").value;
+      const period = document.getElementById("btPeriod").value;
+      const cap = document.getElementById("btCap").value;
+      const box = document.getElementById("btResults");
+      box.innerHTML = `<div class="loading">${sym} backtest hesaplanıyor...</div>`;
+      try {
+        const r = await api(`/api/backtest/${encodeURIComponent(sym)}?strategy=${strat}&period=${period}&capital=${cap}`);
+        const trades = (r.trades || []).slice(-12).reverse().map(t => `<tr><td>${t.entry_date}</td><td>${t.exit_date}</td><td class="num">${fmt(t.entry_price)}</td><td class="num">${fmt(t.exit_price)}</td><td class="num ${t.pnl_pct>=0?'pos':'neg'}">${t.pnl_pct>=0?'+':''}${fmt(t.pnl_pct)}%</td></tr>`).join("");
+        box.innerHTML = `
+          <div class="grid g-4" style="margin-bottom:16px;">
+            <div class="card"><div class="kpi-sub">Strateji Getirisi</div><div class="kpi-val ${r.total_return_pct>=0?'pos':'neg'}">${r.total_return_pct>=0?'+':''}${fmt(r.total_return_pct)}%</div><div class="kpi-sub">${fmt(r.final_capital,0)} TL</div></div>
+            <div class="card"><div class="kpi-sub">Al-Tut Getirisi</div><div class="kpi-val">${r.buy_hold_return_pct>=0?'+':''}${fmt(r.buy_hold_return_pct)}%</div><div class="kpi-sub">Alpha: ${r.alpha_pct>=0?'+':''}${fmt(r.alpha_pct)}%</div></div>
+            <div class="card"><div class="kpi-sub">Max Drawdown</div><div class="kpi-val neg">${fmt(r.max_drawdown_pct)}%</div><div class="kpi-sub">Sharpe: ${r.sharpe_ratio ?? '-'} • Sortino: ${r.sortino_ratio ?? '-'}</div></div>
+            <div class="card"><div class="kpi-sub">Kazanma Oranı</div><div class="kpi-val">%${fmt(r.win_rate_pct,1)}</div><div class="kpi-sub">${r.total_trades} işlem • PF: ${r.profit_factor ?? '-'}</div></div>
+          </div>
+          <div class="card" style="margin-bottom:16px;"><h2>Sermaye Eğrisi (${r.symbol} — ${r.strategy})</h2><div class="chart-box"><canvas id="eqCanvas" height="220"></canvas></div></div>
+          <div class="card"><h2>Son İşlemler</h2><table><thead><tr><th>Giriş</th><th>Çıkış</th><th class="num">Alış</th><th class="num">Satış</th><th class="num">K/Z %</th></tr></thead><tbody>${trades || '<tr><td colspan="5">İşlem oluşmadı.</td></tr>'}</tbody></table></div>
+        `;
+        const ec = setupCanvas("eqCanvas", 220);
+        if (ec && r.equity_curve.length) {
+          const { ctx, w, h } = ec;
+          const eq = r.equity_curve.map(x => x.equity);
+          const minV = Math.min(...eq) * 0.98, maxV = Math.max(...eq) * 1.02;
+          const xFn = i => 10 + (i / Math.max(1, eq.length - 1)) * (w - 80);
+          const yFn = v => 14 + ((maxV - v) / Math.max(1, maxV - minV)) * (h - 32);
+          drawLine(ctx, eq, "#10b981", xFn, yFn, 2.2);
+          ctx.fillStyle = "#8ea0bf"; ctx.font = "11px sans-serif";
+          ctx.fillText(fmt(maxV,0), w - 64, 20);
+          ctx.fillText(fmt(minV,0), w - 64, h - 18);
+        }
+      } catch (e) { box.innerHTML = `<div class="card neg">${e.message}</div>`; }
+    }
+
+    async function loadFund(code) {
+      const fc = (code || "AAK").trim().toUpperCase();
+      document.getElementById("fundInput").value = fc;
+      const box = document.getElementById("fundResults");
+      box.innerHTML = `<div class="loading">${fc} yükleniyor...</div>`;
+      try {
+        const f = await api(`/api/fund/${encodeURIComponent(fc)}`);
+        const alloc = (f.allocation || []).map(a => `<div class="kv"><span>${a.asset || a.category || Object.values(a)[0]}</span><b>%${fmt(a.weight || a.value || Object.values(a)[1], 1)}</b></div>`).join("");
+        box.innerHTML = `
+          <div class="grid g-4" style="margin-bottom:16px;">
+            <div class="card"><div class="kpi-sub">${f.name}</div><div class="kpi-val">${f.code}</div><div class="kpi-sub">${fmt(f.price,4)} TL ${f.is_demo ? '• DEMO' : ''}</div></div>
+            <div class="card"><div class="kpi-sub">1 Ay / 3 Ay</div><div class="kpi-val pos">%${fmt(f.return_1m)}</div><div class="kpi-sub">3A: %${fmt(f.return_3m)}</div></div>
+            <div class="card"><div class="kpi-sub">6 Ay / 1 Yıl</div><div class="kpi-val pos">%${fmt(f.return_1y)}</div><div class="kpi-sub">6A: %${fmt(f.return_6m)}</div></div>
+            <div class="card"><div class="kpi-sub">Sharpe / Volatilite</div><div class="kpi-val">${fmt(f.sharpe_ratio)}</div><div class="kpi-sub">Vol: %${fmt(f.volatility)} • Ücret: %${fmt(f.management_fee)}</div></div>
+          </div>
+          <div class="card"><h2>Varlık Dağılımı</h2><div class="kv-grid">${alloc || '<div style="color:var(--muted)">Dağılım verisi yok.</div>'}</div></div>
+        `;
+      } catch (e) { box.innerHTML = `<div class="card neg">${e.message}</div>`; }
+    }
+
+    async function loadMacro() {
+      const box = document.getElementById("macroResults");
+      box.innerHTML = `<div class="loading">Makro veriler yükleniyor...</div>`;
+      try {
+        const m = await api("/api/macro");
+        const rows = [...(m.indices || []), ...(m.fx || []), ...(m.crypto || [])].map(i => `
+          <tr><td><b>${i.name || i.symbol}</b></td><td class="num">${fmt(i.price)}</td><td class="num ${(i.change_pct||0)>=0?'pos':'neg'}">${i.change_pct !== null && i.change_pct !== undefined ? fmt(i.change_pct,2,'%') : '-'}</td></tr>`).join("");
+        const cal = (m.calendar || []).map(c => `<li><b>${c.event}</b> <span class="badge amber">${c.importance || ''}</span></li>`).join("");
+        box.innerHTML = `
+          <div class="grid g-3" style="margin-bottom:16px;">
+            <div class="card"><div class="kpi-sub">TCMB Politika Faizi</div><div class="kpi-val">%${fmt(m.policy_rate)}</div></div>
+            <div class="card"><div class="kpi-sub">Risksiz Getiri Oranı</div><div class="kpi-val">%${fmt(m.risk_free_rate)}</div></div>
+            <div class="card"><div class="kpi-sub">Enflasyon (TÜFE)</div><div class="kpi-val">${m.inflation_latest && m.inflation_latest.tufe_yoy ? '%' + fmt(m.inflation_latest.tufe_yoy) : 'Özet'}</div><div class="kpi-sub">${m.is_demo ? 'DEMO VERİ' : 'CANLI'}</div></div>
+          </div>
+          <div class="grid g-2">
+            <div class="card"><h2>Endeks, Döviz &amp; Emtia</h2><table><thead><tr><th>Enstrüman</th><th class="num">Fiyat</th><th class="num">Değişim</th></tr></thead><tbody>${rows}</tbody></table></div>
+            <div class="card"><h2>Ekonomik Takvim</h2><ul class="list">${cal || '<li>Yaklaşan veri bulunamadı.</li>'}</ul></div>
+          </div>
+        `;
+      } catch (e) { box.innerHTML = `<div class="card neg">${e.message}</div>`; }
+    }
+
+    async function loadPortfolio() {
+      const box = document.getElementById("portfolioResults");
+      try {
+        const p = await api("/api/portfolio");
+        const trs = (p.positions || []).map(x => `
+          <tr>
+            <td class="clickable" onclick="switchTab('analyze');loadAnalyze('${x.symbol}')">${x.symbol}</td>
+            <td class="num">${fmt(x.shares,2)}</td>
+            <td class="num">${fmt(x.avg_cost)}</td>
+            <td class="num">${fmt(x.price)}</td>
+            <td class="num">${fmt(x.value,0)} TL</td>
+            <td class="num ${x.pnl>=0?'pos':'neg'}">${x.pnl>=0?'+':''}${fmt(x.pnl,0)} (${fmt(x.pnl_pct,1)}%)</td>
+            <td class="num">%${fmt(x.weight_pct,1)}</td>
+            <td><button class="ghost" style="padding:4px 8px;font-size:11px" onclick="delPosition('${x.symbol}')">Sil</button></td>
+          </tr>`).join("");
+        box.innerHTML = `
+          <div class="grid g-3" style="margin-bottom:16px;">
+            <div class="card"><div class="kpi-sub">Toplam Maliyet</div><div class="kpi-val">${fmt(p.total_cost,0)} TL</div></div>
+            <div class="card"><div class="kpi-sub">Toplam Değer</div><div class="kpi-val">${fmt(p.total_value,0)} TL</div></div>
+            <div class="card"><div class="kpi-sub">Net Kar / Zarar</div><div class="kpi-val ${p.total_pnl>=0?'pos':'neg'}">${p.total_pnl>=0?'+':''}${fmt(p.total_pnl,0)} TL (${fmt(p.total_pnl_pct,1)}%)</div></div>
+          </div>
+          <div class="card"><h2>Açık Pozisyonlar</h2><div style="overflow-x:auto"><table><thead><tr><th>Sembol</th><th class="num">Adet</th><th class="num">Maliyet</th><th class="num">Fiyat</th><th class="num">Değer</th><th class="num">K/Z</th><th class="num">Ağırlık</th><th></th></tr></thead><tbody>${trs || '<tr><td colspan="8" style="color:var(--muted)">Henüz pozisyon eklenmedi.</td></tr>'}</tbody></table></div></div>
+        `;
+      } catch (e) { box.innerHTML = `<div class="card neg">${e.message}</div>`; }
+    }
+
+    async function addPosition() {
+      const symbol = document.getElementById("pfSym").value.trim().toUpperCase();
+      const shares = parseFloat(document.getElementById("pfShares").value);
+      const avg_cost = parseFloat(document.getElementById("pfCost").value);
+      const notes = document.getElementById("pfNotes").value;
+      if (!symbol || !(shares > 0) || !(avg_cost > 0)) return alert("Sembol, adet ve maliyet girin.");
+      await api("/api/portfolio", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ symbol, shares, avg_cost, notes }),
+      });
+      loadPortfolio();
+    }
+
+    async function delPosition(sym) {
+      await api(`/api/portfolio/${encodeURIComponent(sym)}`, { method: "DELETE" });
+      loadPortfolio();
+    }
+
+    window.addEventListener("resize", () => { if (lastReport && !document.getElementById("tab-analyze").classList.contains("hidden")) drawAllCharts(lastReport.technical.series); });
+    initPills();
+    loadAnalyze("THYAO");
+  </script>
+</body>
+</html>
